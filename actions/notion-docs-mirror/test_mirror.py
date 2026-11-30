@@ -164,6 +164,26 @@ class RetryTest(unittest.TestCase):
         self.assertIn("validation_error", str(ctx.exception))
         self.assertNotIn("secret-token", str(ctx.exception))
 
+    def test_errors_never_print_notion_ids(self):
+        page, integration = "0123abcd0123abcd0123abcd0123abcd", "0123abcd-0123-abcd-0123-abcd0123abcd"
+        body = json.dumps({
+            "code": "object_not_found",
+            "message": f"Could not find block with ID: {integration}. Share it with your integration.",
+            "additional_data": {"integration_id": integration},
+        }).encode()
+
+        def opener(_req):
+            raise urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO(body))
+
+        notion = mirror.Notion("t", opener=opener, sleep=lambda _s: None)
+        with self.assertRaises(mirror.MirrorError) as ctx:
+            notion.call("GET", f"/blocks/{page}/children?page_size=100")
+        text = str(ctx.exception)
+        self.assertIn("object_not_found", text)
+        self.assertNotIn(page, text)
+        self.assertNotIn(integration, text)
+        self.assertNotIn("0123abcd", text)
+
 
 if __name__ == "__main__":
     unittest.main()

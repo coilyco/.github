@@ -174,6 +174,22 @@ def render(repo: str, doc_path: str, text: str, sha: str, server: str) -> str:
     return banner(repo, doc_path, sha, server) + body
 
 
+NOTION_ID = re.compile(r"[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}")
+
+
+def redact(text: str) -> str:
+    """Drop page and integration ids, since a caller's Actions log can be public."""
+    return NOTION_ID.sub("<id>", text.split("?")[0])
+
+
+def error_detail(err: urllib.error.HTTPError) -> str:
+    try:
+        body = json.loads(err.read() or b"{}")
+    except (json.JSONDecodeError, ValueError):
+        return "unreadable error body"
+    return redact(f"{body.get('code', 'unknown')}: {body.get('message', '')}")[:300]
+
+
 class Notion:
     def __init__(self, token: str, opener=urllib.request.urlopen, sleep=time.sleep):
         self._token = token
@@ -195,9 +211,8 @@ class Notion:
                 if err.code == 429 or err.code >= 500:
                     self._sleep(float(err.headers.get("Retry-After") or 2 ** attempt))
                     continue
-                detail = err.read().decode(errors="replace")[:500]
-                raise MirrorError(f"{method} {path.split('?')[0]} failed {err.code}: {detail}") from None
-        raise MirrorError(f"{method} {path.split('?')[0]} still failing after retries")
+                raise MirrorError(f"{method} {redact(path)} failed {err.code}: {error_detail(err)}") from None
+        raise MirrorError(f"{method} {redact(path)} still failing after retries")
 
     def child_pages(self, page_id: str) -> dict[str, str]:
         pages, cursor = {}, None
