@@ -1,0 +1,29 @@
+# Mirror the caller's markdown docs into Notion, one way. See docs/notion-docs-mirror.md.
+name: notion-docs-mirror
+description: Replace each mirrored Notion page with the repository's docs at this commit, and trash pages whose file is gone.
+inputs:
+  token:
+    description: "Notion integration token, the org secret NOTION_DOCS_MIRROR_TOKEN."
+    required: true
+  config:
+    description: "JSON map of areas to page ids and repositories to areas, the org secret NOTION_DOCS_MIRROR_CONFIG."
+    required: true
+  docs_dir:
+    description: "Directory of markdown to mirror, relative to the repository root."
+    required: false
+    default: docs
+  dry_run:
+    description: "true prints what would be mirrored without calling Notion."
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Mirror docs into Notion
+      shell: bash
+      env:
+        NOTION_TOKEN: ${{ inputs.token }}
+        MIRROR_CONFIG: ${{ inputs.config }}
+        MIRROR_DOCS_DIR: ${{ inputs.docs_dir }}
+        MIRROR_DRY_RUN: ${{ inputs.dry_run }}
+      run: python3 "${{ github.action_path }}/mirror.py"

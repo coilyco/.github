@@ -7,6 +7,9 @@
 * **Shared CI actions** - the public `setup-ci`, `app-token` and release actions every
   workflow uses, including the authenticated agentic-os hook fetch, described in
   [actions.md](actions.md).
+* **Notion docs mirror** - a shared action that copies a repository's `docs/` into Notion one way
+  on every push to main, under its working-area page, described in
+  [notion-docs-mirror.md](notion-docs-mirror.md).
 
 ## See also
 
