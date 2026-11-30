@@ -13,6 +13,7 @@ repository use an action stored in a private one. This repository stays public.
 * `tag-bump`, `create-release`, `upload-release-asset` - the release trains, sharing `_lib/release.sh`.
 * `fetch-release` - downloads private release assets with a read-only App token, see
   [fetch-release.md](fetch-release.md).
+* `notion-docs-mirror` - copies docs into Notion one way, see [notion-docs-mirror.md](notion-docs-mirror.md).
 
 ## Hook fetch auth
 
