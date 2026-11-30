@@ -20,7 +20,7 @@
 
 Two org secrets, each mirrored from SSM, so no page id lands in a repository:
 
-* `NOTION_DOCS_MIRROR_TOKEN`, from `/coilysiren/notion/docs-mirror-token`. It is an internal Notion
+* `NOTION_DOCS_MIRROR_TOKEN`, from `/coilysiren/notion/docs-mirror-api-token`. It is an internal Notion
   integration with read, update and insert content, shared with the area pages.
 * `NOTION_DOCS_MIRROR_CONFIG`, from `/coilysiren/notion/docs-mirror-areas`. It is JSON with `areas`, an
   area name to its page id, and `repos`, a repository to its area name. A repository missing from it
