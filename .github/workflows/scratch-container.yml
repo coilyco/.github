@@ -1,0 +1,24 @@
+# Throwaway: runs the pinned action inside a container job. Never merged.
+name: scratch-container
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    container: node:24.18.0
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 actions/alert-sentry/stub_ingest.py "$RUNNER_TEMP/envelope"
+      - uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
+        env:
+          SENTRY_DSN: http://public@127.0.0.1:8931/1
+          ALERT_KIND: probe
+      - run: grep -q probe "$RUNNER_TEMP/envelope"
+      - uses: coilyco/.github/actions/alert-sentry@f21386d063a6b7acf8fff11b4b06ad22255e1bda
+        with:
+          verify: actions/alert-sentry/alert_sentry.py
