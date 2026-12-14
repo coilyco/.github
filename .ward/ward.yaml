@@ -1,6 +1,0 @@
-# Catalog metadata for the cross-repo knowledge graph, pinned at this path by
-# check_catalog_block. Dev verbs are justfile recipes, so there is no commands: block.
-
-catalog:
-  description: "Organization profile and shared review metadata for coilyco-flight-deck: the landing page both forges render, plus equivalent CODEOWNERS for Forgejo and GitHub."
-  dependsOn: []
