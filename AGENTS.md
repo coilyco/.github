@@ -44,8 +44,7 @@ repository that owns it.
 
 ## Commands
 
-No dev verbs, so this repo ships no justfile. [`.ward/ward.yaml`](.ward/ward.yaml)
-is present so ward's repocfg loader recognizes the repo.
+No dev verbs, so this repo ships no justfile.
 
 ## Validation
 
@@ -96,4 +95,3 @@ actor in every action sentence.
 
 - [README.md](README.md) - what this repository is.
 - [docs/FEATURES.md](docs/FEATURES.md) - what it provides.
-- [.ward/ward.yaml](.ward/ward.yaml) - catalog metadata.
