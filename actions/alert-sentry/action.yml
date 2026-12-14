@@ -1,0 +1,22 @@
+# One CI or CD failure as one Sentry event. See docs/alert-sentry.md.
+# Each step's !cancelled() keeps it running in a job that has already failed.
+name: alert-sentry
+description: Report this job's failure to Sentry. Pass SENTRY_DSN in the step's env.
+inputs:
+  verify:
+    description: Path to a vendored copy of alert_sentry.py. Set, compare it and send nothing.
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Report the failure
+      if: ${{ !cancelled() && inputs.verify == '' }}
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/alert_sentry.py"
+    - name: Compare the vendored copy
+      if: ${{ !cancelled() && inputs.verify != '' }}
+      shell: bash
+      env:
+        VENDORED: ${{ inputs.verify }}
+      run: diff -u "$GITHUB_ACTION_PATH/alert_sentry.py" "$VENDORED"

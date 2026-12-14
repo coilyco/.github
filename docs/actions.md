@@ -8,13 +8,13 @@ repository use an action stored in a private one. This repository stays public.
 
 * `setup-ci` - installs the pinned fleet tools from `install.sh` (every tool carries a sha256),
   and, when given the App credential, lets pre-commit fetch the private agentic-os hooks.
-* `app-token` - mints a short-lived coilyco-ops App token for release trains. It takes the App id
-  and the base64 key as inputs and masks the decoded key.
+* `app-token` - mints a short-lived coilyco-ops App token for release trains. It takes the App id and the base64 key as inputs and masks the decoded key.
 * `tag-bump`, `create-release`, `upload-release-asset` - the release trains, sharing `_lib/release.sh`.
 * `fetch-release` - downloads private release assets with a read-only App token, see
   [fetch-release.md](fetch-release.md).
 * `notion-docs-mirror` - copies docs into Notion one way, see [notion-docs-mirror.md](notion-docs-mirror.md).
 * `image-secret-scan` - scans a container image, see [image-secret-scan.md](image-secret-scan.md).
+* `alert-sentry` - reports a failed job to Sentry, see [alert-sentry.md](alert-sentry.md).
 
 ## Hook fetch auth
 
