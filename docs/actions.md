@@ -14,14 +14,14 @@ repository use an action stored in a private one. This repository stays public.
 * `fetch-release` - downloads private release assets with a read-only App token, see
   [fetch-release.md](fetch-release.md).
 * `notion-docs-mirror` - copies docs into Notion one way, see [notion-docs-mirror.md](notion-docs-mirror.md).
+* `image-secret-scan` - scans a container image, see [image-secret-scan.md](image-secret-scan.md).
 
 ## Hook fetch auth
 
 `setup-ci` mints an installation token scoped to `coilyco/agentic-os` with contents read only. It
 exports an `Authorization` header through `GIT_CONFIG_*` env, matched to that repository's URL, so
 pre-commit's own `git clone` sends it and no other host or repository sees it. The header is masked,
-never written to disk, and the token is revoked when the job ends. The log prints which repository
-the token covers and whether git sent the header.
+never written to disk, and revoked at job end. The log prints which repository it covers and whether git sent it.
 
 Pass the credential with the two secrets of the calling repository:
 
