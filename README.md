@@ -2,14 +2,13 @@
 
 This repository owns the public organization profile for `coilyco`.
 
-* [`profile/README.md`](profile/README.md) - the organization landing page both
-  forges render.
+* [`profile/README.md`](profile/README.md) - the organization landing page.
 
 CODEOWNERS files used to live here and were deliberately dropped, because
 agents read a review request as a merge gate. See `7c2d31f`.
 
 Canonical development happens on
-[Forgejo](https://forgejo.coilysiren.me/coilyco/.github).
+[GitHub](https://github.com/coilyco/.github).
 
 ## See also
 

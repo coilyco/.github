@@ -33,7 +33,7 @@ Nothing else belongs here.
 
 ## Project shape
 
-`profile/README.md` is the landing page both forges render. `assets/` holds the
+`profile/README.md` is the organization landing page. `assets/` holds the
 Sirens Discord banner, with provenance in `docs/sirens-discord-banner.md`.
 `actions/` holds the composite CI actions, described in `docs/actions.md`.
 

@@ -11,16 +11,14 @@ Declare what a tool may run. Arguments are validated before the process starts, 
 ## Install
 
 ```sh
-brew tap coilyco-flight-deck/tap https://forgejo.coilysiren.me/coilyco/homebrew-tap
-brew install coilyco-flight-deck/tap/umbra
+brew tap coilyco/tap https://github.com/coilyco/homebrew-tap
+brew install coilyco/tap/umbra
 ```
 
 ```powershell
-scoop bucket add coilyco-flight-deck https://forgejo.coilysiren.me/coilyco/scoop-bucket
-scoop install coilyco-flight-deck/umbra
+scoop bucket add coilyco https://github.com/coilyco/scoop-bucket
+scoop install coilyco/umbra
 ```
-
-`aos` installs the same way from the same tap or bucket.
 
 ## Also here
 
@@ -41,9 +39,5 @@ procedural galaxy simulation, Rust compiled to WASM and rendered in the
 browser. Live at [galaxy-gen.coilysiren.me](https://galaxy-gen.coilysiren.me).
 
 ## Elsewhere
-
-[Forgejo](https://forgejo.coilysiren.me/coilyco) is canonical for
-development, issues, and releases. GitHub is a verified mirror and the right
-place to file a public bug.
 
 [coilysiren.me](https://coilysiren.me)
