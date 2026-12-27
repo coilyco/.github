@@ -11,8 +11,6 @@
   on every push to main, under its working-area page, described in
   [notion-docs-mirror.md](notion-docs-mirror.md).
 
-* **Image secret scan** - fails a publish on a verified secret in a container image, and scans
-  published versions on demand, described in [image-secret-scan.md](image-secret-scan.md).
 * **Sentry failure alert** - the one source of the CI failure reporter every workflow uses,
   described in [alert-sentry.md](alert-sentry.md).
 
