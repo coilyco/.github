@@ -2,7 +2,7 @@
 # Fleet tools for CI and the agent dev container. See docs/actions.md.
 set -euo pipefail
 
-DEFAULT_TOOLS="just uv pre-commit trufflehog golangci-lint kdlfmt yq umbra"
+DEFAULT_TOOLS="just uv pre-commit golangci-lint kdlfmt yq umbra"
 PRE_COMMIT_VERSION=${PRE_COMMIT_VERSION:-4.6.0}
 
 pins() {
