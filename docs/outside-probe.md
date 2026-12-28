@@ -8,8 +8,8 @@ service would add a vendor and a credential.
 ## What runs
 
 `.github/workflows/outside-probe.yml` runs `probe/outside_probe.py` on a schedule. Each name gets
-three tries five seconds apart and is down only when all three fail. `eco.coilyco.ai/healthz` and the
-`seed-mcp.coilyco.ai/mcp` initialize post must answer 200. Every other name passes on any answer
+three tries five seconds apart and is down only when all three fail. `eco.coilyco.ai/healthz`, the
+`seed-mcp.coilyco.ai/mcp` initialize post and `http://eco.coilysiren.me:3001/info` must answer 200. Every other name passes on any answer
 below 500, because several reply 302 to the login page or 404 at the root. A bad certificate fails, and the log never prints an address.
 
 ## Alert

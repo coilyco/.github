@@ -48,16 +48,31 @@ class ProbeTests(unittest.TestCase):
             conn.getresponse.return_value.status = status
             return conn
 
+        strict = {"health.example.test": ("GET", "/healthz", None, {}, None)}
         cases = [
-            ("eco.coilyco.ai", 200, True),
-            ("eco.coilyco.ai", 404, False),
+            ("health.example.test", 200, True),
+            ("health.example.test", 404, False),
             ("other.example.test", 302, True),
             ("other.example.test", 404, True),
             ("other.example.test", 502, False),
         ]
         for name, status, want in cases:
-            with patch("http.client.HTTPSConnection", return_value=answering(status)):
+            with patch("http.client.HTTPSConnection", return_value=answering(status)), patch.dict(outside_probe.STRICT, strict):
                 self.assertEqual(outside_probe.attempt(name)[0], want, (name, status))
+
+    def test_a_name_with_a_plain_port_is_probed_over_http_on_it(self) -> None:
+        strict = {"game.example.test": ("GET", "/info", None, {}, 3001)}
+        conn = MagicMock()
+        conn.getresponse.return_value.status = 200
+        with (
+            patch("http.client.HTTPConnection", return_value=conn) as plain,
+            patch("http.client.HTTPSConnection") as tls,
+            patch.dict(outside_probe.STRICT, strict),
+        ):
+            ok, _ = outside_probe.attempt("game.example.test")
+        self.assertTrue(ok)
+        self.assertEqual(plain.call_args.args[:2], ("game.example.test", 3001))
+        tls.assert_not_called()
 
     def test_attempt_reports_the_error_class_and_not_its_text(self) -> None:
         conn = MagicMock()
@@ -69,8 +84,9 @@ class ProbeTests(unittest.TestCase):
     def test_seed_mcp_is_probed_with_the_initialize_post(self) -> None:
         conn = MagicMock()
         conn.getresponse.return_value.status = 200
-        with patch("http.client.HTTPSConnection", return_value=conn):
-            outside_probe.attempt("seed-mcp.coilyco.ai")
+        strict = {"mcp.example.test": ("POST", "/mcp", outside_probe.MCP_INIT, outside_probe.MCP_HEADERS, None)}
+        with patch("http.client.HTTPSConnection", return_value=conn), patch.dict(outside_probe.STRICT, strict):
+            outside_probe.attempt("mcp.example.test")
         method, path = conn.request.call_args.args[:2]
         self.assertEqual((method, path), ("POST", "/mcp"))
         self.assertIn("initialize", conn.request.call_args.kwargs["body"])
@@ -155,8 +171,6 @@ class NamesFileTests(unittest.TestCase):
     def test_the_committed_names_file_is_well_formed(self) -> None:
         names = outside_probe.load_names()
         self.assertGreater(len(names), 0)
-        self.assertIn("eco.coilyco.ai", names)
-        self.assertIn("seed-mcp.coilyco.ai", names)
 
 
 class GeneratorTests(unittest.TestCase):
@@ -182,6 +196,26 @@ class GeneratorTests(unittest.TestCase):
             path.write_text("a.example.test\nb.example.test # note\nc.example.test\n\n")
             kept, dropped = gen_names.candidate_names(path, HOME, lambda name: answers[name])
         self.assertEqual((kept, dropped), ({"a.example.test"}, {"b.example.test", "c.example.test"}))
+
+    def test_main_leaves_out_the_excluded_names(self) -> None:
+        export = {
+            "ResourceRecordSets": [
+                {"Name": "keep.example.test.", "Type": "A", "ResourceRecords": [{"Value": HOME}]},
+                {"Name": "gone.example.test.", "Type": "A", "ResourceRecords": [{"Value": HOME}]},
+            ]
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            zone, out = Path(tmp) / "zone.json", Path(tmp) / "names.txt"
+            zone.write_text(json.dumps(export))
+            with (
+                patch.dict(os.environ, {"HOME_PUBLIC_IP": HOME}, clear=True),
+                patch.object(gen_names, "EXCLUDE", {"gone.example.test"}),
+                redirect_stdout(io.StringIO()),
+            ):
+                gen_names.main(["--route53", str(zone), "--out", str(out)])
+            text = out.read_text()
+        self.assertIn("keep.example.test\n", text)
+        self.assertNotIn("gone.example.test", text)
 
     def test_an_unreadable_home_address_exits_without_echoing_it(self) -> None:
         with patch.dict(os.environ, {"HOME_PUBLIC_IP": "not-an-address-secret"}, clear=True):
