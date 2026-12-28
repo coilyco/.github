@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""Probe every home-served public name from a GitHub-hosted runner. Stdlib only.
+"""Probe every home-served public name from outside every home network. Stdlib only.
 
-The runner sits outside every home network and resolves names through public DNS,
-which is the whole point (COI-6093): gatus-observer inside the LAN resolves these
-names to the LAN and reads green while outside visitors time out. A name that fails
-every try alerts Sentry through alert_sentry.py, tagged alert=true, which the fleet
-alert rule posts to Slack. Contract: docs/outside-probe.md.
+Runs on a GitHub-hosted runner and in an off-site CronJob (COI-6093). Both resolve
+through public DNS, because a probe inside the LAN reads green while visitors time out.
+A name that resolves to a non-public address, or fails every try, alerts Sentry through
+alert_sentry.py, tagged alert=true. Contract: docs/outside-probe.md.
 """
 
 from __future__ import annotations
 
 import http.client
+import ipaddress
 import json
 import os
 import re
+import socket
 import sys
 import time
 from collections.abc import Callable
@@ -21,8 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-# The reporter is the org's one copy, reused in place so a fix to it reaches this probe.
-sys.path.insert(0, str(HERE.parent / "actions" / "alert-sentry"))
+# The reporter is the org's one copy. The second path is a flat copy beside this file.
+sys.path[:0] = [str(HERE), str(HERE.parent / "actions" / "alert-sentry")]
 import alert_sentry  # noqa: E402
 
 NAMES = HERE / "names.txt"
@@ -59,6 +60,16 @@ STRICT: dict[str, tuple[str, str, str | None, dict[str, str], int | None]] = {
 Attempt = Callable[[str], tuple[bool, str]]
 
 
+def resolve(name: str, port: int) -> list[str]:
+    return [str(info[4][0]) for info in socket.getaddrinfo(name, port, type=socket.SOCK_STREAM)]
+
+
+def is_public(address: str) -> bool:
+    ip = ipaddress.ip_address(address.partition("%")[0])
+    # is_global is false for private, CGNAT, loopback and link-local, mapped v4 too.
+    return (getattr(ip, "ipv4_mapped", None) or ip).is_global
+
+
 def attempt(name: str) -> tuple[bool, str]:
     """One request. The result names the status or the error class, never an address."""
     method, path, body, headers, plain_port = STRICT.get(name, ("GET", "/", None, {}, None))
@@ -69,6 +80,10 @@ def attempt(name: str) -> tuple[bool, str]:
     else:
         conn = http.client.HTTPSConnection(name, timeout=TIMEOUT)
     try:
+    # is_global is false for private, CGNAT, loopback and link-local ranges.
+        # Only the class is logged, since these logs leave the cluster through Sentry.
+        if not all(is_public(address) for address in resolve(name, plain_port or 443)):
+            return False, "private"
         conn.request(method, path, body=body, headers=headers)
         status = conn.getresponse().status
     except (OSError, http.client.HTTPException) as exc:
@@ -76,7 +91,7 @@ def attempt(name: str) -> tuple[bool, str]:
     finally:
         conn.close()
     # A 5xx here is the ingress answering for a dead backend, which is an outage too.
-    return (status == 200 if name in STRICT else status < 500), str(status)
+    return (status == 200 if name in STRICT else status < 500), f"{status} public"
 
 
 def probe(name: str, check: Attempt = attempt, sleep: Callable[[float], None] = time.sleep) -> tuple[str, bool, str]:
@@ -122,7 +137,7 @@ def report(down: list[tuple[str, str]], dsn: str, run: str) -> bool:
     endpoint = alert_sentry.parse_dsn(dsn)
     sent = True
     for event in events(down, run):
-        event["environment"] = "github-hosted"
+        event["environment"] = os.environ.get("PROBE_ENVIRONMENT", "github-hosted")
         sent = alert_sentry.post(event, dsn, endpoint) and sent
     return sent
 
