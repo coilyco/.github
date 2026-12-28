@@ -23,6 +23,9 @@ from pathlib import Path
 HOME_IP_PARAM = "/coilysiren/home/public-ip"
 DOH = "https://cloudflare-dns.com/dns-query"
 OUT = Path(__file__).resolve().parent / "names.txt"
+# Dead names whose A record still points home, so the generator would re-add them. Drop an
+# entry once its record is gone: tangled was deprovisioned 2026-08-13 (COI-6186).
+EXCLUDE = {"tangled.coilysiren.me"}
 HEADER = (
     "# Home-served public names, derived by probe/gen_names.py. Do not edit by hand.\n"
     "# Regenerate when a name is added to or leaves the home cluster, see docs/outside-probe.md.\n"
@@ -91,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         names |= kept
         for name in sorted(dropped):
             print(f"not at home: {name}", file=sys.stderr)
+    names -= EXCLUDE
     args.out.write_text(HEADER + "".join(f"{name}\n" for name in sorted(names)))
     print(f"wrote {len(names)} names to {args.out}")
     return 0

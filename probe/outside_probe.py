@@ -48,11 +48,12 @@ MCP_INIT = json.dumps(
 )
 MCP_HEADERS = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
 
-# Names with a real health endpoint must answer 200 there. Every other name only has to
-# answer at all: several reply 302 to the login page or 404 at the root.
-STRICT: dict[str, tuple[str, str, str | None, dict[str, str]]] = {
-    "eco.coilyco.ai": ("GET", "/healthz", None, {}),
-    "seed-mcp.coilyco.ai": ("POST", "/mcp", MCP_INIT, MCP_HEADERS),
+# A health endpoint must answer 200, any other name only has to answer. The game server
+# name eco.coilysiren.me serves plain HTTP on 3001 and not 443 (COI-6186).
+STRICT: dict[str, tuple[str, str, str | None, dict[str, str], int | None]] = {
+    "eco.coilyco.ai": ("GET", "/healthz", None, {}, None),
+    "eco.coilysiren.me": ("GET", "/info", None, {}, 3001),
+    "seed-mcp.coilyco.ai": ("POST", "/mcp", MCP_INIT, MCP_HEADERS, None),
 }
 
 Attempt = Callable[[str], tuple[bool, str]]
@@ -60,10 +61,13 @@ Attempt = Callable[[str], tuple[bool, str]]
 
 def attempt(name: str) -> tuple[bool, str]:
     """One request. The result names the status or the error class, never an address."""
-    method, path, body, headers = STRICT.get(name, ("GET", "/", None, {}))
+    method, path, body, headers, plain_port = STRICT.get(name, ("GET", "/", None, {}, None))
     # No redirect following, so a 302 to the login page is judged as this name's answer.
     # The default context verifies the certificate chain and the host name.
-    conn = http.client.HTTPSConnection(name, timeout=TIMEOUT)
+    if plain_port:
+        conn = http.client.HTTPConnection(name, plain_port, timeout=TIMEOUT)
+    else:
+        conn = http.client.HTTPSConnection(name, timeout=TIMEOUT)
     try:
         conn.request(method, path, body=body, headers=headers)
         status = conn.getresponse().status

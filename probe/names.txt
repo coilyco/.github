@@ -29,7 +29,6 @@ share.coilyco.ai
 steam.coilyco.ai
 steam.coilyco.dev
 steam.coilysiren.me
-tangled.coilysiren.me
 trello.coilyco.ai
 trello.coilyco.dev
 trello.coilysiren.me
