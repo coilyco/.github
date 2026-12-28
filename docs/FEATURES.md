@@ -13,6 +13,9 @@
 
 * **Sentry failure alert** - the one source of the CI failure reporter every workflow uses,
   described in [alert-sentry.md](alert-sentry.md).
+* **Outside probe** - a scheduled GitHub-hosted check that reaches every home-served public name
+  from outside the home network and alerts Sentry on a failure, described in
+  [outside-probe.md](outside-probe.md).
 
 ## See also
 
