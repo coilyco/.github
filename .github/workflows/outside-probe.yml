@@ -1,0 +1,33 @@
+# Probe home-served names from outside the home network (COI-6093), docs/outside-probe.md.
+# The cron minutes avoid :00 and :30, where GitHub drops the most scheduled runs.
+name: outside-probe
+
+on:
+  schedule:
+    - cron: "3,18,33,48 * * * *"
+  workflow_dispatch:
+    inputs:
+      extra:
+        description: Space-separated host names to probe as well, for a drill. A failing one alerts Sentry.
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: outside-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Probe every name
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_CI_DSN }}
+          EXTRA_NAMES: ${{ inputs.extra }}
+        run: python3 -I probe/outside_probe.py

@@ -31,6 +31,7 @@ jobs:
       - run: pre-commit run --all-files
       - run: python3 -m unittest discover -s actions/notion-docs-mirror -p 'test_*.py'
       - run: python3 -m unittest discover -s actions/alert-sentry -p 'test_*.py'
+      - run: python3 -m unittest discover -s probe -p 'test_*.py'
       - run: python3 actions/alert-sentry/stub_ingest.py "$RUNNER_TEMP/envelope"
       - uses: ./actions/alert-sentry
         env:

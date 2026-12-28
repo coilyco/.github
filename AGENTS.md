@@ -28,14 +28,16 @@ switching tasks, or ending a session. The remote is the only durable artifact.
 
 The public organization profile for `coilyco`, the Sirens Discord banner
 folded in from `coilyco-gaming/.github`, and the shared CI actions under
-`actions/` (COI-3360), which must stay public so public repositories can use them.
+`actions/` (COI-3360), which must stay public so public repositories can use them, and
+the outside probe under `probe/` (COI-6093), which needs a public repository's hosted runner.
 Nothing else belongs here.
 
 ## Project shape
 
 `profile/README.md` is the organization landing page. `assets/` holds the
 Sirens Discord banner, with provenance in `docs/sirens-discord-banner.md`.
-`actions/` holds the composite CI actions, described in `docs/actions.md`.
+`actions/` holds the composite CI actions, described in `docs/actions.md`. `probe/` holds the
+outside probe, described in `docs/outside-probe.md`.
 
 ## Repo boundaries
 
