@@ -23,6 +23,11 @@ def no_sleep(_seconds: float) -> None:
 
 
 class ProbeTests(unittest.TestCase):
+    def setUp(self) -> None:
+        resolver = patch("outside_probe.resolve", return_value=["8.8.8.8"])
+        resolver.start()
+        self.addCleanup(resolver.stop)
+
     def test_up_on_first_good_try_stops_retrying(self) -> None:
         check = MagicMock(return_value=(True, "200"))
         with redirect_stdout(io.StringIO()):
@@ -90,6 +95,42 @@ class ProbeTests(unittest.TestCase):
         method, path = conn.request.call_args.args[:2]
         self.assertEqual((method, path), ("POST", "/mcp"))
         self.assertIn("initialize", conn.request.call_args.kwargs["body"])
+
+
+class ResolveTests(unittest.TestCase):
+    def test_a_name_answered_with_a_non_public_address_fails_without_a_request(self) -> None:
+        for address in ["10.1.2.3", "192.168.1.5", "100.64.3.3", "127.0.0.1", "169.254.1.1", "fd00::1", "::ffff:10.0.0.1"]:
+            conn = MagicMock()
+            with patch("outside_probe.resolve", return_value=["8.8.8.8", address]), patch("http.client.HTTPSConnection", return_value=conn):
+                result = outside_probe.attempt("a.example.test")
+            self.assertEqual(result, (False, "private"), address)
+            conn.request.assert_not_called()
+
+    def test_a_public_name_logs_its_class_and_never_the_address(self) -> None:
+        conn = MagicMock()
+        conn.getresponse.return_value.status = 200
+        out = io.StringIO()
+        with (
+            patch("outside_probe.resolve", return_value=["8.8.8.8"]),
+            patch("http.client.HTTPSConnection", return_value=conn),
+            redirect_stdout(out),
+        ):
+            outside_probe.probe("a.example.test", outside_probe.attempt, no_sleep)
+        self.assertIn("200 public", out.getvalue())
+        self.assertNotIn("8.8.8.8", out.getvalue())
+
+    def test_a_private_name_is_down_after_every_try_and_logs_only_its_class(self) -> None:
+        out = io.StringIO()
+        with patch("outside_probe.resolve", return_value=["10.9.8.7"]), redirect_stdout(out):
+            result = outside_probe.probe("a.example.test", outside_probe.attempt, no_sleep)
+        self.assertEqual(result, ("a.example.test", False, "private"))
+        self.assertNotIn("10.9.8.7", out.getvalue())
+
+    def test_the_alert_environment_comes_from_the_environment(self) -> None:
+        post = MagicMock(return_value=True)
+        with patch.dict(os.environ, {"PROBE_ENVIRONMENT": "off-site-cron"}), patch("alert_sentry.post", post):
+            outside_probe.report([("a.example.test", "private")], DSN, "run")
+        self.assertEqual(post.call_args.args[0]["environment"], "off-site-cron")
 
 
 class EventTests(unittest.TestCase):
